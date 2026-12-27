@@ -57,18 +57,28 @@ def inventory():
         if any(not c["project"] for c in containers):
             warnings.append("Standalone Docker containers are not covered by Compose recovery")
     host_databases = []
+    host_databases_checked = True
     for service in ["postgresql", "mysql", "mariadb"]:
-        result = subprocess.run(["systemctl", "is-active", service], capture_output=True, text=True)
-        if result.returncode == 0:
+        try:
+            result = subprocess.run(["systemctl", "is-active", service], capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            host_databases_checked = False
+            break
+        status = result.stdout.strip()
+        if result.returncode == 0 or status in ("activating", "deactivating", "reloading"):
             host_databases.append(service)
+        elif result.returncode not in (3, 4) or status not in ("inactive", "failed", "unknown"):
+            host_databases_checked = False
+    if not host_databases_checked:
+        warnings.append("System database service status is unknown")
     if host_databases:
         warnings.append("Host database services require separate backup coverage")
     return {
         "collectedAt": datetime.now(timezone.utc).isoformat(), "hostname": platform.node(),
-        "machineId": open("/etc/machine-id").read().strip(), "os": release.get("PRETTY_NAME"), "osId": release.get("ID"),
-        "kernel": platform.release(), "uptimeSeconds": float(open("/proc/uptime").read().split()[0]),
+        "machineId": pathlib.Path("/etc/machine-id").read_text().strip(), "os": release.get("PRETTY_NAME"), "osId": release.get("ID"),
+        "kernel": platform.release(), "uptimeSeconds": float(pathlib.Path("/proc/uptime").read_text().split()[0]),
         "docker": docker_available, "compose": compose, "containers": containers, "volumes": volumes,
-        "projects": projects, "hostDatabases": host_databases, "warnings": warnings,
+        "projects": projects, "hostDatabases": host_databases, "hostDatabasesChecked": host_databases_checked, "warnings": warnings,
         "listeningPorts": run(["ss", "-lntu"], optional=True),
         "bbr": run(["sysctl", "-n", "net.ipv4.tcp_congestion_control"], optional=True)
     }
@@ -76,8 +86,6 @@ def inventory():
 def main(payload):
     if payload["action"] == "discover":
         return inventory()
-    if payload["action"] == "deploy":
-        return deploy(payload)
     if payload["action"] == "prepare":
         return prepare_snapshot(payload)
     if payload["action"] == "download":

@@ -1,3 +1,4 @@
+import fcntl
 import hashlib
 import io
 import pathlib
@@ -139,53 +140,104 @@ def database_dumps(projects, destination):
                 output.append({"service": container["Config"]["Labels"].get("com.docker.compose.service"), "engine": engine, "file": "dumps/" + filename})
     return output
 
+class SnapshotWriter:
+    def __init__(self, stream):
+        self.stream = stream
+        self.sha256 = hashlib.sha256()
+
+    def write(self, data):
+        if self.stream.tell() + len(data) > MAX_ARCHIVE:
+            raise RuntimeError("Snapshot exceeds size limit")
+        self.stream.write(data)
+        self.sha256.update(data)
+        return len(data)
+
+    def tell(self):
+        return self.stream.tell()
+
+def archive_member(member):
+    # Check the entry tar actually selected, including files created after preflight.
+    if not (member.isdir() or member.isfile()):
+        raise RuntimeError("Snapshot source contains a link or special file")
+    return member
+
+def restart_source(running):
+    try:
+        run(["docker", "start"] + running, timeout=180)
+    except Exception:
+        failed = []
+        for container in running:
+            try:
+                run(["docker", "start", container], timeout=180)
+            except Exception:
+                failed.append(container)
+        if failed:
+            raise RuntimeError("Source restart incomplete; inspect source-restart.json and container states")
+
 def prepare_snapshot(payload):
-    ident = backup_id(payload["backupId"])
-    details, projects, volumes, running, warnings = resolve_projects(payload["paths"])
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory = os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("Another source snapshot is active")
+        return prepare_locked(payload)
+    finally:
+        os.close(directory)
+
+def prepare_locked(payload):
+    ident = backup_id(payload["backupId"])
     archive = ROOT / (ident + ".tar")
+    restart_marker = ROOT / "source-restart.json"
+    if restart_marker.exists():
+        raise RuntimeError("Inspect source-restart.json from an interrupted snapshot before retrying")
     if archive.exists():
         raise RuntimeError("Backup id already exists")
+    details, projects, volumes, running, warnings = resolve_projects(payload["paths"])
     manifest = {"version": 1, "backupId": ident, "createdAt": datetime.now(timezone.utc).isoformat(),
         "sourceMachineId": details["machineId"], "scope": "selected-compose-projects",
         "projects": [{k: v for k, v in p.items() if k != "containers"} for p in projects],
         "volumes": volumes, "warnings": warnings, "healthChecks": payload["healthChecks"]}
-    stopped = False
-    try:
-        with tempfile.TemporaryDirectory(prefix="stage-", dir=ROOT) as stage:
-            dumps = pathlib.Path(stage) / "dumps"
-            dumps.mkdir(mode=0o700)
-            manifest["databaseDumps"] = database_dumps(projects, dumps)
-            for project in projects:
-                safe_tree(project["sourcePath"])
-            # Stop before scanning volumes; DB files may be transient while online.
-            if running:
-                stopped = True
-                run(["docker", "stop", "-t", "60"] + running, timeout=180)
-            for volume in volumes:
-                safe_tree(volume["mountpoint"])
-            with tarfile.open(archive, "w", dereference=True) as tar:
-                data = json.dumps(manifest).encode()
-                member = tarfile.TarInfo("manifest.json")
-                member.size = len(data)
-                member.mode = 0o600
-                tar.addfile(member, io.BytesIO(data))
-                for project in projects:
-                    tar.add(project["sourcePath"], arcname="projects/" + str(project["index"]))
+    with tempfile.TemporaryDirectory(prefix="stage-", dir=ROOT) as stage:
+        stage = pathlib.Path(stage)
+        dumps = stage / "dumps"
+        dumps.mkdir(mode=0o700)
+        manifest["databaseDumps"] = database_dumps(projects, dumps)
+        for project in projects:
+            safe_tree(project["sourcePath"])
+        pending = stage / "snapshot.tar"
+        with open(os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
+            writer = SnapshotWriter(stream)
+            try:
+                if running:
+                    with restart_marker.open("x") as marker:
+                        json.dump({"backupId": ident, "containers": running}, marker)
+                        marker.flush()
+                        os.fsync(marker.fileno())
+                    run(["docker", "stop", "-t", "60"] + running, timeout=180)
                 for volume in volumes:
-                    tar.add(volume["mountpoint"], arcname=volume["archive"])
-                tar.add(dumps, arcname="dumps")
-            os.chmod(archive, 0o600)
-            if archive.stat().st_size > MAX_ARCHIVE:
-                raise RuntimeError("Snapshot exceeds the initial 20 GiB size limit")
-    except Exception:
-        archive.unlink(missing_ok=True)
-        raise
-    finally:
-        if stopped:
-            run(["docker", "start"] + running, timeout=180)
-    # Never return resolved Compose configs: they contain environment secrets.
-    return {"backupId": ident, "bytes": archive.stat().st_size, "createdAt": manifest["createdAt"],
+                    safe_tree(volume["mountpoint"])
+                with tarfile.open(fileobj=writer, mode="w", dereference=False) as tar:
+                    data = json.dumps(manifest).encode()
+                    member = tarfile.TarInfo("manifest.json")
+                    member.size = len(data)
+                    member.mode = 0o600
+                    tar.addfile(member, io.BytesIO(data))
+                    for project in projects:
+                        tar.add(project["sourcePath"], arcname="projects/" + str(project["index"]), filter=archive_member)
+                    for volume in volumes:
+                        tar.add(volume["mountpoint"], arcname=volume["archive"], filter=archive_member)
+                    tar.add(dumps, arcname="dumps", filter=archive_member)
+                stream.flush()
+            finally:
+                if running and restart_marker.exists():
+                    restart_source(running)
+                    restart_marker.unlink()
+        size = pending.stat().st_size
+        # A download can only see the completed archive, after the source restart.
+        os.link(pending, archive)
+    return {"backupId": ident, "bytes": size, "sha256": writer.sha256.hexdigest(), "createdAt": manifest["createdAt"],
         "sourceMachineId": manifest["sourceMachineId"], "projects": [{"name": p["name"], "path": p["sourcePath"], "images": p["imagePins"]} for p in projects],
         "volumes": [v["name"] for v in volumes], "databaseDumps": manifest["databaseDumps"],
         "warnings": warnings, "healthChecks": payload["healthChecks"], "scope": manifest["scope"]}

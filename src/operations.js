@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, unlink, mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdir, unlink, mkdtemp, rm, stat, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { InputError, validateProjectPaths, validateHealthChecks } from './validation.js';
 import { runRemote, transferDownload, transferUpload } from './ssh.js';
@@ -18,42 +18,37 @@ export function operationsFor(store, config, storage = { put: async () => ({ typ
         const staging = await mkdtemp(join(config.dataDir, 'restore-'));
         try {
           const plain = join(staging, 'snapshot.tar');
-          const encrypted = join(backupDir, backup.id + '.rfg');
+          let encrypted = join(backupDir, backup.id + '.rfg');
+          let retrieved = false;
           try { await stat(encrypted); }
           catch (error) {
             if (error.code !== 'ENOENT') throw error;
             event('Retrieving encrypted snapshot from external storage');
             if (!storage.get) throw new Error('Local snapshot is missing and external storage is not configured');
             await mkdir(backupDir, { recursive: true, mode: 0o700 });
+            encrypted = join(staging, 'retrieved.rfg');
             await storage.get(backup.id, encrypted, backup.storage);
+            retrieved = true;
           }
           event('Authenticating and decrypting snapshot before contacting target');
           await decryptFile(encrypted, plain, config.key);
           const hash = createHash('sha256');
           for await (const chunk of createReadStream(plain)) hash.update(chunk);
+          const sha256 = hash.digest('hex');
+          if (backup.sha256 && backup.sha256 !== sha256) throw new Error('Archive differs from the source snapshot');
+          if (retrieved) await rename(encrypted, join(backupDir, backup.id + '.rfg'));
           event('Requiring an empty target distinct from source machine');
-          const evidence = await transferUpload(server, { action: 'recover', backupId: backup.id, sourceMachineId: backup.sourceMachineId, sha256: hash.digest('hex') }, plain);
+          const evidence = await transferUpload(server, { action: 'recover', backupId: backup.id, sourceMachineId: backup.sourceMachineId, sha256 }, plain);
           store.put('recoveries', { ...evidence, serverId: server.id });
           store.put('backups', { ...backup, recoveryStatus: evidence.passed ? 'verified' : 'failed', lastRecoveryAt: evidence.checkedAt });
-          const inventory = await runRemote(server, { action: 'discover' });
-          store.put('servers', { ...server, inventory });
+          try {
+            const inventory = await runRemote(server, { action: 'discover' });
+            store.put('servers', { ...server, inventory });
+          } catch { event('Recovery evidence saved. Refresh target inventory when the connection is available.'); }
           if (!evidence.passed) throw new Error('Restored workloads failed health checks; evidence is saved for diagnosis');
           event('Selected Compose workloads recovered and application checks passed');
           return evidence;
         } finally { await rm(staging, { recursive: true, force: true }); }
-      };
-    },
-    deploy(server, body) {
-      if (body.confirm !== server.name) throw new InputError('Type the server name to confirm Ubuntu provisioning');
-      const allowedPorts = body.allowedPorts || [];
-      if (!Array.isArray(allowedPorts) || allowedPorts.length > 30 || allowedPorts.some(port => !Number.isInteger(port) || port < 1 || port > 65535)) throw new InputError('Invalid allowed TCP ports');
-      return async event => {
-        event('Installing Ubuntu packages and configuring SSH, firewall, fail2ban and BBR');
-        const result = await runRemote(server, { action: 'deploy', sshPort: server.port, allowedPorts }, { timeout: 1800000 });
-        event('Checking a new SSH connection after hardening');
-        const inventory = await runRemote(server, { action: 'discover' });
-        store.put('servers', { ...server, inventory });
-        return result;
       };
     },
     backup(server, body) {
@@ -65,12 +60,14 @@ export function operationsFor(store, config, storage = { put: async () => ({ typ
         const backupId = randomUUID();
         await mkdir(backupDir, { recursive: true, mode: 0o700 });
         const destination = join(backupDir, backupId + '.rfg');
+        const partial = destination + '.partial';
         try {
           event('Validating Compose coverage and creating database dumps');
           event('Source containers will stop briefly while project files and volumes are captured');
           const summary = await runRemote(server, { action: 'prepare', backupId, paths, healthChecks }, { timeout: 1800000 });
           event('Source services restarted. Downloading and encrypting snapshot');
-          await transferDownload(server, { action: 'download', backupId }, input => encryptStream(input, destination, config.key));
+          await transferDownload(server, { action: 'download', backupId }, input => encryptStream(input, partial, config.key, summary));
+          await rename(partial, destination);
           let backup = store.put('backups', { id: backupId, serverId: server.id, ...summary, file: backupId + '.rfg', status: 'created', recoveryStatus: 'untested' });
           try {
             event('Copying encrypted snapshot to configured storage');
@@ -86,6 +83,7 @@ export function operationsFor(store, config, storage = { put: async () => ({ typ
           if (!store.get('backups', backupId)) await unlink(destination).catch(() => {});
           throw error;
         } finally {
+          await unlink(partial).catch(() => {});
           try { await runRemote(server, { action: 'cleanup', backupId }); }
           catch { event('Remote plaintext snapshot cleanup could not be confirmed; inspect /var/lib/reforge/' + backupId + '.tar'); }
         }

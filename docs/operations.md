@@ -5,25 +5,26 @@
 Run Node.js 24+ and an OpenSSH client on the control-plane host:
 
 ```sh
+npm ci --omit=optional
 npm run setup
 npm start
 ```
 
 Open http://127.0.0.1:8787 and enter REFORGE_TOKEN from .env. setup refuses to overwrite an existing .env. Keep REFORGE_BACKUP_KEY separately: losing it makes archives unrecoverable. Archive encryption does not protect the control-plane SQLite inventory; restrict access to its data directory.
 
-The server needs Python 3, root or passwordless sudo. Independently verify the SSH host fingerprint and populate the known_hosts belonging to the user running ReForge. Unknown and changed host keys fail closed.
+The server needs Python 3, root or passwordless sudo. Independently verify the SSH host fingerprint in the add-server wizard. The wizard stores a public host key pin for subsequent OpenSSH operations on that profile. Legacy profiles continue to use the local OpenSSH known_hosts. For ongoing operations, use an existing SSH key that works with noninteractive OpenSSH.
 
 The web UI stores the token in sessionStorage for the tab. Use an SSH tunnel or an HTTPS reverse proxy if accessing the UI remotely. API requests use Authorization: Bearer TOKEN. Do not put tokens in URLs.
 
-## Deploy
+## Upgrade a verified password profile
 
-Automatic provisioning currently targets Ubuntu 24.04. Discover can inspect other Ubuntu versions.
+Open the server profile and select «Настроить SSH-ключ». ReForge creates an Ed25519 key in its private data directory and shows its fingerprint. Enter the SSH password and confirm installation. The password is used only during this attempt. ReForge appends one public key to the authenticated user's `~/.ssh/authorized_keys` and switches the profile only after a separate pinned SSH login with the new key.
 
-Deploy installs Docker/Compose, UFW and fail2ban, disables password and keyboard-interactive SSH, keeps root key authentication, enables BBR when supported, and checks a new SSH connection afterward. Enter every public TCP service port you need. Existing UFW rules stay in place.
+If login fails or the reply is lost, the profile stays in password mode. The UI shows the public key and the confirmed or unknown number of appended keys. An attempt can leave the public key in `~/.ssh/authorized_keys`. Retry with the same key, or compare the displayed public key and fingerprint through a trusted console and remove only the matching line by hand. ReForge writes the public key once with O_APPEND and a newline on both sides, independent of the file snapshot. The advisory flock coordinates writers that take the same lock. Writers that ignore it can insert the same key concurrently and create a duplicate. If another process overwrites or truncates the file, ReForge cannot guarantee that the original bytes are preserved. Avoid concurrent manual edits during setup. The concurrency regression uses OpenSSH ssh-keygen from openssh-client on the Linux CI runner.
 
-Docker-published ports can bypass UFW rules through Docker networking. ReForge does not provide a Docker forwarding-chain firewall in this release; review published ports or use a provider firewall. UDP rules are operator-managed.
+Discovery, backup, restore to a target and enabling a schedule require a key profile. An existing schedule can be disabled from a password profile. Legacy key profiles remain supported.
 
-The operation is not transactional: if it fails, earlier package or firewall changes may already have happened. Read the job and inspect the server before retrying.
+The old automated Deploy action is disabled. Prepare Ubuntu and Docker separately for backup and recovery.
 
 ## Discover → Protect
 
@@ -80,3 +81,9 @@ Set SSH_DIRECTORY in .env to an existing directory, then run docker compose up -
 Automated Node and Python tests cover configuration, authentication, registry persistence, concurrency, daily scheduling, encryption/authentication, signing and unsafe recovery refusal. The web UI is checked locally.
 
 Real source-VPS backup → separate target restore, package installation, S3/SFTP live transfers and Telegram delivery require operator-provided infrastructure and credentials. Until that integration run passes, treat this as an initial implementation, not a production recovery guarantee.
+
+## Manual server status
+
+Open a verified SSH key profile and select «Обновить состояние». The check runs a dedicated read-only Python 3 worker as the SSH user, over the stored host key pin. It reads Linux uptime, available and total memory, available and total space on the root filesystem, load averages for 1, 5 and 15 minutes, and the states of a fixed list of systemd services. An absent or unreadable value appears as unknown. A failed check leaves the last successful snapshot and its local timestamp visible, marked stale.
+
+Checks run only on request. One check runs per profile and at most four run at once per ReForge process. The SSH operation times out after 12 seconds and limits combined output to 4 KiB. The profile needs a private key usable without an interactive passphrase prompt. The monitored host must run Linux with Python 3. Service states are available on systemd hosts. The stage was checked with Linux Chromium and a loopback SSH fixture. A native Windows run remains outstanding.

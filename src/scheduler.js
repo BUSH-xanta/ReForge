@@ -14,7 +14,7 @@ export class Scheduler {
     for (const policy of this.store.list('schedules')) {
       if (!policy.enabled || policy.lastDate === clock.date || clock.time < policy.time) continue;
       const server = this.store.get('servers', policy.serverId);
-      if (!server) continue;
+      if (!server || server.authMode === 'password') continue;
       try {
         const operation = this.operations.backup(server, { paths: policy.paths, healthChecks: policy.healthChecks, confirmDowntime: true });
         this.store.put('schedules', { ...policy, lastDate: clock.date });

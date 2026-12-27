@@ -1,11 +1,11 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { open, stat, unlink } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 const MAGIC = Buffer.from('RFG1');
 const MAX_BYTES = 20 * 1024 ** 3;
-export async function encryptStream(input, destination, key) {
+export async function encryptStream(input, destination, key, expected) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, nonce);
   cipher.setAAD(MAGIC);
@@ -13,13 +13,18 @@ export async function encryptStream(input, destination, key) {
   const destinationHandle = await open(destination, 'wx', 0o600);
   const output = destinationHandle.createWriteStream();
   output.write(Buffer.concat([MAGIC, nonce]));
+  const hash = expected && createHash('sha256');
   let bytes = 0;
   const counter = new Transform({ transform(chunk, encoding, callback) {
     bytes += chunk.length;
+    hash?.update(chunk);
     callback(bytes > MAX_BYTES ? new Error('Backup exceeds 20 GiB limit') : null, chunk);
   } });
   try {
     await pipeline(input, counter, cipher, output, { end: false });
+    if (expected && (bytes !== expected.bytes || hash.digest('hex') !== expected.sha256)) {
+      throw new Error('Downloaded snapshot size or SHA-256 differs from the prepared source archive');
+    }
     await new Promise((resolve, reject) => { output.once('error', reject); output.end(cipher.getAuthTag(), resolve); });
     return bytes;
   } catch (error) { output.destroy(); await unlink(destination).catch(() => {}); throw error; }
