@@ -211,3 +211,9 @@ Tests cover API authentication, persistence, operation concurrency, scheduling, 
 ## 📚 Documentation
 
 [Operator guide](docs/operations.md) — configuration, Docker deployment, storage, scheduling, coverage, and recovery details.
+
+## License / Лицензия
+
+ReForge is distributed under the [MIT License](LICENSE). Third-party components and data retain their respective licenses and notices.
+
+ReForge распространяется по [лицензии MIT](LICENSE). Сторонние компоненты и данные сохраняют собственные лицензии и уведомления.
