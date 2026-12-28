@@ -8,6 +8,7 @@
 [![CI](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml/badge.svg)](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
 ![Status: experimental](https://img.shields.io/badge/status-experimental-d97706)
 ![Platform: web](https://img.shields.io/badge/platform-web-0f766e)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
 [Русский](#-русский) · [English](#-english) · [Interface concepts](#interface-concepts) · [Issues](https://github.com/BUSH-xanta/ReForge/issues)
 
@@ -99,6 +100,12 @@ Geographic data in the detailed preview is from [Natural Earth](https://www.natu
 - [ ] Native Windows distribution
 - [ ] End-to-end integration validation
 - [ ] Versioned public releases and user documentation
+
+## License / Лицензия
+
+ReForge is distributed under the [MIT License](LICENSE). Third-party components and geographic data retain their respective licenses and notices.
+
+ReForge распространяется по [лицензии MIT](LICENSE). Для сторонних компонентов и географических данных сохраняются их собственные лицензии и уведомления.
 
 ## Feedback
 
