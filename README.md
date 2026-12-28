@@ -1,195 +1,111 @@
-# 🔥 ReForge
+<div align="center">
 
-🌐 [🇷🇺 Русский](#русский) · [🇬🇧 English](#english)
+# ReForge
 
-## Русский
+**One workspace for your infrastructure.**  
+**Единое рабочее пространство для серверной инфраструктуры.**
 
-**Твоя VPS-инфраструктура — с проверяемым восстановлением.**
+[![CI](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml/badge.svg)](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
+![Status: experimental](https://img.shields.io/badge/status-experimental-d97706)
+![Platform: web](https://img.shields.io/badge/platform-web-0f766e)
 
-ReForge — self-hosted панель управления небольшой VPS-инфраструктурой. Подключи сервер по SSH, изучи его сервисы, создай зашифрованный backup и проверь восстановление на отдельном VPS.
+[Русский](#-русский) · [English](#-english) · [Interface concepts](#interface-concepts) · [Issues](https://github.com/BUSH-xanta/ReForge/issues)
 
-![Панель ReForge](docs/screenshots/dashboard.png)
+<img src="docs/screenshots/dashboard.png" alt="ReForge web dashboard, initial implementation" width="900">
 
-## 💡 Главная идея
+<sub>Web dashboard · initial implementation</sub>
 
-Сообщение «backup успешно создан» ещё не доказывает, что сервисы можно восстановить.
-
-ReForge сохраняет результаты реального восстановления: какие контейнеры запустились, прошли ли Docker healthcheck и отвечают ли приложения на HTTP-запросы. Каждая проверка привязана к конкретному backup и целевому серверу.
-
-**🚀 DEPLOY → 🔎 DISCOVER → 🛡️ PROTECT → ♻️ RECOVER**
-
-## 🧰 Что реализовано
-
-| Направление | Возможности |
-|---|---|
-| 🚀 **DEPLOY** | Установка Docker/Compose, SSH-доступ только по ключу, UFW, fail2ban, BBR при поддержке ядра и проверка нового SSH-подключения |
-| 🔎 **DISCOVER** | Инвентаризация Ubuntu, Docker/Compose-проектов, контейнеров, named volumes, портов и доменных меток; обнаружение PostgreSQL/MySQL |
-| 🛡️ **PROTECT** | Согласованные cold snapshots volumes, файлы проектов и `.env`, дампы БД, фиксация образов по digest и шифрование AES-256-GCM |
-| ☁️ **STORAGE** | Локальное хранение, зашифрованные копии в S3/SFTP и загрузка внешней копии при отсутствии локального файла |
-| ♻️ **RECOVER** | Проверка отдельного пустого сервера, аутентификация архива, безопасная распаковка, восстановление Compose/volumes и сохранение результатов healthcheck |
-| 🎛️ **CONTROL** | Web-панель, API с owner token, история заданий в SQLite, ежедневные backup по выбранному расписанию и Telegram-уведомления |
-
-Проверка охватывает **выбранные Docker Compose-проекты**. Панель показывает фактический статус проверки и измеренное время восстановления. Проценты готовности и прогнозы времени не выдумываются.
-
-## ⚡ Быстрый запуск
-
-На машине ReForge нужны **Node.js 24+** и клиент **OpenSSH**. Дополнительных npm-зависимостей нет.
-
-```sh
-git clone https://github.com/BUSH-xanta/ReForge.git
-cd ReForge
-npm run setup
-npm start
-```
-
-Открой **http://127.0.0.1:8787** и введи `REFORGE_TOKEN` из созданного `.env`.
-
-Команда setup создаёт независимые ключи для авторизации и шифрования. Существующий `.env` она не перезаписывает.
-
-На удалённых серверах нужны **Python 3** и доступ **root** либо **sudo без пароля**. Автоматическая настройка сейчас поддерживает **Ubuntu 24.04**.
-
-## 🗺️ Первый recovery test
-
-1. 🔑 Проверь SSH fingerprint сервера независимо и добавь его в `known_hosts`.
-2. 🔌 Подключи исходный VPS, указав путь к SSH-ключу на машине ReForge.
-3. 🔎 Запусти **Discover** и выбери Compose-проекты для backup.
-4. 🛡️ Укажи HTTP-healthcheck целевого localhost и подтверди краткую остановку выбранных сервисов для cold snapshot.
-5. ♻️ Подключи отдельный пустой Ubuntu VPS с Docker/Compose и запусти **Test Recovery**.
-6. ✅ Изучи результаты в **Recovery tests** и журнал в **Activity**.
-
-Восстановленные сервисы остаются на целевом VPS после проверки.
-
-## 🔐 Ключи и данные
-
-- SSH-ключи остаются на машине ReForge; реестр хранит только пути к ним.
-- Сохрани `REFORGE_BACKUP_KEY` отдельно: без него архивы не расшифровать.
-- Сохраняй реестр SQLite вместе с ключом шифрования отдельно от внешних архивов.
-- Полный recovery manifest находится внутри зашифрованного архива и содержит чувствительную Compose-конфигурацию.
-- Для удалённого доступа к панели используй SSH-туннель или HTTPS reverse proxy.
-
-## 📦 Текущие границы
-
-Поддерживаются обычные local named volumes и файлы внутри выбранного проекта. Внешние bind mounts, external volumes/networks, anonymous volumes, симлинки, специальные файлы и неопубликованные локальные образы отклоняются.
-
-Host-сервисы, DNS и внешние managed databases не восстанавливаются.
-
-| Ограничение | Значение |
-|---|---|
-| Локальные / SFTP-архивы | До 20 GiB |
-| S3 single-object upload | До 5 GiB |
-| Процессы control plane для одного реестра | Один |
-| Автоматическое удаление старых backup | Пока не реализовано |
-| Создание и удаление VPS для recovery test | Выполняет оператор |
-
-## 🧪 Проверки и статус
-
-```sh
-npm test
-npm run check
-python -m unittest discover -s test -p 'test_*.py'
-```
-
-Тесты покрывают авторизацию API, сохранение данных, запрет параллельных операций, расписание, шифрование и повреждение архивов, пример подписи AWS, безопасную распаковку, отказ от восстановления на исходный сервер и перезапуск сервисов после ошибки snapshot. CI также настроен на сборку Docker-образа.
-
-**🚧 Это начальная реализация.** Панель проверена локально. Полный цикл на двух реальных VPS, live S3/SFTP-передача и Telegram-доставка ещё требуют интеграционного прогона с инфраструктурой. Восстановление production пока не доказано.
-
-## 📚 Документация
-
-[Инструкция оператора на английском](docs/operations.md) — настройка, Docker-запуск, хранение, расписание, ограничения и восстановление.
+</div>
 
 ---
 
-## English
+## 🇷🇺 Русский
 
-**Your VPS infrastructure — with verifiable recovery.**
+ReForge — экспериментальная self-hosted панель для персональной серверной инфраструктуры. Цель проекта — объединить каталог серверов, обзор состояния приложений, историю операций и проверяемые резервные копии в одном интерфейсе.
 
-ReForge is a self-hosted control plane for small VPS infrastructure. Connect a server over SSH, discover its services, create an encrypted backup, and test recovery on a separate VPS.
+Главный принцип: наличие резервной копии не равно успешному восстановлению. Результат проверки должен опираться на фактические данные, а не на предполагаемый процент готовности.
 
-![ReForge dashboard](docs/screenshots/dashboard.png)
+### Что входит в проект
 
-## 💡 The idea
+| Модуль | Назначение |
+| :--- | :--- |
+| **Inventory** | Реестр серверов и приложений |
+| **Monitoring** | Снимки состояния и явные отметки об устаревших данных |
+| **Protection** | Учёт резервных копий и истории операций |
+| **Recovery** | Отдельный журнал проверок восстановления |
+| **Workspace** | Панель управления и концепция интерактивного глобуса |
 
-“Backup completed successfully” does not prove your services can be restored.
+### Где смотреть актуальные версии
 
-ReForge records evidence from an actual recovery: which containers started, whether Docker healthchecks passed, and whether applications respond to HTTP requests. Every test is tied to a specific backup and destination server.
+| Ветка | Состояние |
+| :--- | :--- |
+| [main](https://github.com/BUSH-xanta/ReForge/tree/main) | Исходная реализация веб-панели |
+| [stage-05-checkpoint](https://github.com/BUSH-xanta/ReForge/tree/stage-05-checkpoint) | Контрольная точка более поздней реализации |
+| [desktop-ux-stage-06](https://github.com/BUSH-xanta/ReForge/tree/desktop-ux-stage-06) | Веб-панель и отдельно экспериментальные макеты интерфейса |
 
-**🚀 DEPLOY → 🔎 DISCOVER → 🛡️ PROTECT → ♻️ RECOVER**
+### Статус разработки
 
-## 🧰 What is implemented
+- Веб-панель и локальные проверки: реализованы на уровне экспериментальных сборок.
+- Интерактивная Земля: отдельный офлайн-макет с демонстрационными данными, не подключённый к серверной части.
+- Автоматический Deploy: отключён в контрольной точке Stage 05 и Stage 06.
+- Windows-приложение с нативным установщиком: не выпущено.
+- Полный интеграционный цикл на реальных VPS, внешнее хранение и доставка уведомлений: ещё не подтверждены.
 
-| Direction | Features |
-|---|---|
-| 🚀 **DEPLOY** | Docker/Compose installation, SSH key-only access, UFW, fail2ban, BBR when supported by the kernel, and a fresh SSH connection check |
-| 🔎 **DISCOVER** | Ubuntu inventory, Docker/Compose projects, containers, named volumes, ports and domain labels; PostgreSQL/MySQL detection |
-| 🛡️ **PROTECT** | Consistent cold volume snapshots, project files and `.env`, database dumps, image digest pins, and AES-256-GCM encryption |
-| ☁️ **STORAGE** | Local archives, encrypted S3/SFTP mirrors, and remote retrieval when the local file is missing |
-| ♻️ **RECOVER** | Separate empty-target enforcement, archive authentication, safe extraction, Compose/volume restoration, and healthcheck evidence |
-| 🎛️ **CONTROL** | Web dashboard, owner-token API, SQLite job history, opt-in daily backups, and Telegram notifications |
+Не используйте экспериментальные сборки для критичной инфраструктуры без собственной проверки и резервного плана.
 
-Tests cover **selected Docker Compose projects**. The dashboard shows actual test results and measured recovery duration. It does not fabricate readiness percentages or time estimates.
+## 🇬🇧 English
 
-## ⚡ Quick start
+ReForge is an experimental self-hosted workspace for personal server infrastructure. It brings together a server inventory, application status, operation history, and recovery evidence.
 
-The control-plane host needs **Node.js 24+** and an **OpenSSH** client. There are no additional npm dependencies.
+A successful backup is not proof of recoverability. Recovery status should be grounded in observed results.
 
-```sh
-git clone https://github.com/BUSH-xanta/ReForge.git
-cd ReForge
-npm run setup
-npm start
-```
+| Module | Purpose |
+| :--- | :--- |
+| **Inventory** | Server and application registry |
+| **Monitoring** | Status snapshots and freshness indicators |
+| **Protection** | Backup records and operation history |
+| **Recovery** | Recovery-test evidence |
+| **Workspace** | Web dashboard and interactive globe concept |
 
-Open **http://127.0.0.1:8787** and enter `REFORGE_TOKEN` from the generated `.env`.
+The [main branch](https://github.com/BUSH-xanta/ReForge/tree/main) contains the initial web implementation. [Stage 05](https://github.com/BUSH-xanta/ReForge/tree/stage-05-checkpoint) is a later checkpoint, while [Stage 06](https://github.com/BUSH-xanta/ReForge/tree/desktop-ux-stage-06) adds separate offline UI concepts. These are development snapshots, not production releases.
 
-Setup generates independent authentication and encryption keys. It never overwrites an existing `.env`.
+Automatic Deploy is disabled in Stage 05 and 06. A native Windows installer and end-to-end live infrastructure verification are outstanding. External storage and notification delivery are not yet independently demonstrated.
 
-Remote servers require **Python 3** and **root** or **passwordless sudo**. Automatic provisioning currently supports **Ubuntu 24.04**.
+## Interface concepts
 
-## 🗺️ Your first recovery test
+The desktop vision is a dark, interactive workspace centred on a rotatable globe. The standalone previews use synthetic data only.
 
-1. 🔑 Independently verify the server's SSH fingerprint and add it to `known_hosts`.
-2. 🔌 Connect the source VPS using the SSH key path on the control-plane host.
-3. 🔎 Run **Discover** and select Compose projects for the backup.
-4. 🛡️ Define target-local HTTP healthchecks and acknowledge brief service downtime for a cold snapshot.
-5. ♻️ Connect a separate empty Ubuntu VPS with Docker/Compose and run **Test Recovery**.
-6. ✅ Review the results in **Recovery tests** and the job log in **Activity**.
+| Preview | Description |
+| :--- | :--- |
+| [Original concept](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept.html) | Globe navigation and workspace layout |
+| [Detailed globe](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept_Detailed_Globe.html) | Geographic detail, rotation and zoom |
+| [Stage 06 notes](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/desktop-ux-stage-06.md) | Scope and recorded UI validation |
 
-Restored services remain on the destination VPS after the test.
+Geographic data in the detailed preview is from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). The previews are not native desktop builds or live infrastructure dashboards.
 
-## 🔐 Keys and data
+## Documentation
 
-- SSH private keys stay on the control-plane host; the registry stores only their paths.
-- Save `REFORGE_BACKUP_KEY` separately: losing it makes archives unrecoverable.
-- Preserve the SQLite registry and encryption key separately from external archives.
-- The full recovery manifest lives inside the encrypted archive and contains sensitive rendered Compose configuration.
-- Use an SSH tunnel or an HTTPS reverse proxy for remote dashboard access.
+- [Architecture](docs/architecture.md)
+- [Operator guide](docs/operations.md)
+- [Development checkpoints](https://github.com/BUSH-xanta/ReForge/branches)
+- [CI history](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
 
-## 📦 Current scope
+## Roadmap
 
-Snapshots support default local named volumes and project-local files. External bind mounts, external volumes/networks, anonymous volumes, symlinks, special files, and unpublished local images are rejected.
+- [x] Initial web dashboard
+- [x] Server and application registry
+- [x] Offline globe interface concepts
+- [ ] Integrated desktop interface
+- [ ] Native Windows distribution
+- [ ] End-to-end integration validation
+- [ ] Versioned public releases and user documentation
 
-Host services, DNS, and external managed databases are not restored.
+## Feedback
 
-| Limit | Value |
-|---|---|
-| Local / SFTP archives | Up to 20 GiB |
-| S3 single-object upload | Up to 5 GiB |
-| Control-plane processes per registry | One |
-| Automatic backup retention deletion | Not implemented yet |
-| Recovery VPS creation and teardown | Operator-managed |
+For product suggestions, reproducible bugs and documentation corrections, use [GitHub Issues](https://github.com/BUSH-xanta/ReForge/issues). Do not include private keys, credentials, personal information or real infrastructure details in public issues.
 
-## 🧪 Validation and status
+---
 
-```sh
-npm test
-npm run check
-python -m unittest discover -s test -p 'test_*.py'
-```
-
-Tests cover API authentication, persistence, operation concurrency, scheduling, encryption and tampering, the AWS signing example, safe extraction, source-target refusal, and service restart after snapshot failure. CI is also configured to build the Docker image.
-
-**🚧 This is an initial implementation.** The dashboard is checked locally. A full run on two real VPS instances, live S3/SFTP transfers, and Telegram delivery still need an infrastructure integration run. Production recovery has not yet been demonstrated.
-
-## 📚 Documentation
-
-[Operator guide](docs/operations.md) — configuration, Docker deployment, storage, scheduling, coverage, and recovery details.
+<div align="center">
+<sub>ReForge · Infrastructure, in focus.</sub>
+</div>
