@@ -91,6 +91,8 @@ Geographic data in the detailed preview is from [Natural Earth](https://www.natu
 - [Development checkpoints](https://github.com/BUSH-xanta/ReForge/branches)
 - [CI history](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
 
+[Статус разработки и критерии релиза / Release readiness](docs/release-status.md)
+
 ## Roadmap
 
 - [x] Initial web dashboard
