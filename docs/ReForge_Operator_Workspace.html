@@ -1,0 +1,125 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>ReForge · Рабочее пространство оператора</title><style>
+:root{color-scheme:dark;--accent:#77e1e9;--muted:#a1b9c9;background:#071119;color:#e3edf3;font-family:"Times New Roman",serif}*{box-sizing:border-box;font-family:inherit}body{max-width:1450px;margin:auto;padding:24px}header{border-bottom:1px solid #26465a;padding-bottom:18px}h1{font-size:clamp(2rem,4vw,3rem);margin:0;color:var(--accent);letter-spacing:.05rem}h2,h3{margin:0 0 10px}p{line-height:1.35;margin:5px 0}.muted,small{color:var(--muted)}.badge{display:inline-block;background:#16333d;color:var(--accent);padding:5px 12px;border-radius:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.stat,.panel,.node{background:#101f29;border:1px solid #294655;border-radius:12px;padding:14px}.stat b{display:block;color:var(--accent);font-size:1.7rem}.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:14px}.panel{margin:0 0 14px}.filters,.buttons,.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px}.node h3{color:var(--accent)}.pill{display:inline-block;background:#25343e;border:1px solid #587b88;border-radius:6px;padding:4px 8px}label{display:block;font-size:.95rem;margin-bottom:8px}input,select,textarea,button{background:#0b1520;color:#e3edf3;border:1px solid #4b677a;border-radius:6px;padding:9px;font-size:1rem;max-width:100%}input:not([type=checkbox]),select,textarea{width:100%;margin-top:4px}button{cursor:pointer}button:hover{background:#25434c}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #70e9f2;outline-offset:3px}.primary{background:#17434b;border-color:#76d8e6;font-weight:bold}.alert{min-height:1.4em;color:#a6eacc}.bad{color:#ffb6af}.filters label{flex:1;min-width:120px}.journal{list-style:none;padding:0}.journal li{border-left:2px solid #397f8a;margin:12px 0;padding-left:12px;overflow-wrap:anywhere}textarea{resize:vertical;min-height:75px}small{font-size:.92em}@media(max-width:720px){body{padding:10px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}} </style></head>
+<body><header><span class="badge">АВТОНОМНЫЙ РЕЕСТР · ЛОКАЛЬНО</span><h1>ReForge Operator Workspace</h1><p>Инвентаризация, ручные проверки и журнал работ.</p><p class="muted">Статусы вводятся вручную; автоматического мониторинга, подключений или выполнения действий нет. Вводите только условные названия объектов и команд, без адресов, паролей и иных секретов. Данные хранятся в этом браузере; экспортируйте резервную копию.</p></header>
+<section class="stats" aria-label="Сводка"><div class="stat"><b id="total">0</b>Объекты</div><div class="stat"><b id="working">0</b>Работает (ручная оценка)</div><div class="stat"><b id="stale">0</b>Отметка старше 24 ч / нет</div><div class="stat"><b id="events">0</b>Записи журнала</div></section>
+<div class="toolbar"><button type="button" id="export">Экспорт JSON</button><label>Импорт локального JSON<input id="import" type="file" accept=".json,application/json"></label></div><p id="msg" class="alert" role="status" aria-live="polite"></p>
+<div class="grid"><main><section class="panel"><h2>Инвентарь</h2><div class="filters"><label>Поиск<input id="query" type="search" placeholder="Объект, команда, город"></label><label>Статус<select id="filterState"></select></label><label>Город<select id="filterCity"></select></label><label><input id="onlyFav" type="checkbox"> Только избранное</label></div><p id="result" class="muted" aria-live="polite"></p><div id="cards" class="cards"></div></section><section class="panel"><h2>Журнал работ</h2><div class="buttons"><button id="journalAll" type="button">Показать все</button><small id="journalCount"></small></div><form id="eventForm"><label>Объект<select id="eventAsset" required></select></label><label>Тип записи<select id="eventType"></select></label><label>Ручная заметка (только обычный текст, до 200 символов)<textarea id="eventText" maxlength="200" required></textarea></label><button class="primary" type="submit">Добавить запись</button></form><ul class="journal" id="journal"></ul></section><section class="panel" aria-labelledby="opTitle"><h2 id="opTitle">Работы · ручное согласование</h2><p class="muted">Запись фиксирует намерение, согласование и итог, введённые человеком. Она ничего не выполняет и не подтверждает технический результат. Отметка согласования не заменяет разрешение владельца.</p><div class="toolbar"><button id="opExport" type="button">Экспорт записей JSON</button><label>Импорт записей<input id="opImport" type="file" accept=".json,application/json"></label></div><p id="opMessage" class="alert" role="status" aria-live="polite"></p><form id="opForm"><label>Объект<select id="opAsset" required></select></label><label>Категория<select id="opType"></select></label><label>Цель (кратко, обычный текст, без команд и секретов)<input id="opPurpose" maxlength="200" required></label><button class="primary" type="submit">Создать черновик</button></form><hr><div class="filters"><label>Поиск<input id="opQuery" type="search"></label><label>Этап<select id="opFilter"></select></label></div><p id="opCount" aria-live="polite"></p><div id="opRecords" class="cards"></div></section></main>
+<aside class="panel"><h2 id="formTitle">Новый объект</h2><form id="assetForm"><label>Условное название<input id="alias" maxlength="60" required placeholder="Склад 1"></label><label>Город<select id="city"></select></label><label>Класс<select id="kind"></select></label><label>Команда / владелец (условное имя)<input id="owner" maxlength="60" required placeholder="Команда А"></label><label>Ручной статус<select id="state"></select></label><label><input id="favorite" type="checkbox"> Избранное</label><div class="buttons"><button type="submit" class="primary" id="saveAsset">Добавить</button><button type="button" id="cancelEdit">Очистить</button></div></form><p class="muted">Отметка актуальности не подтверждает доступность. Для повторной ручной проверки используйте кнопку соответствующего объекта.</p></aside></div>
+<footer class="muted">ReForge · Локальное рабочее пространство · MIT · Начинает с пустого реестра.</footer><script>
+'use strict';
+const KEY='reforge-operator-inventory-v1';
+const CITIES=['Санкт-Петербург','Москва','Хельсинки','Франкфурт','Амстердам','Лондон','Париж','Варшава','Стокгольм','Торонто','Нью-Йорк','Сингапур','Другое'];
+const CLASSES=['Сервер','Рабочая станция','Хранилище','Приложение','Другое'];
+const STATES=['Неизвестно','Работает','Требует внимания','Недоступно','Плановое обслуживание'];
+const TYPES=['Проверка','Обслуживание','Резервная копия','Изменение','Заметка'];
+const schema=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===keys.slice().sort().join('|');
+const label=(s,max=60)=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=max&&/^[\p{L}\p{N} _()-]+$/u.test(s);
+const note=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=200&&/^[\p{L}\p{N} _(),!?;—–\n-]+$/u.test(s);
+const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=Date.now()+60000;
+const id=x=>typeof x==='string'&&/^[a-z0-9-]{8,50}$/.test(x);
+function validAsset(a){return schema(a,['id','alias','city','kind','owner','favorite','status','checked'])&&id(a.id)&&label(a.alias)&&CITIES.includes(a.city)&&CLASSES.includes(a.kind)&&label(a.owner)&&typeof a.favorite==='boolean'&&STATES.includes(a.status)&&(a.checked===null||validTime(a.checked));}
+function validEvent(e){return schema(e,['id','assetId','type','text','time'])&&id(e.id)&&id(e.assetId)&&TYPES.includes(e.type)&&note(e.text)&&validTime(e.time);}
+function valid(s){return schema(s,['version','assets','journal'])&&s.version===1&&Array.isArray(s.assets)&&s.assets.length<=300&&Array.isArray(s.journal)&&s.journal.length<=3000&&s.assets.every(validAsset)&&s.journal.every(validEvent)&&new Set(s.assets.map(a=>a.id)).size===s.assets.length&&new Set(s.journal.map(a=>a.id)).size===s.journal.length&&s.journal.every(e=>s.assets.some(a=>a.id===e.assetId));}
+function blank(){return {version:1,assets:[],journal:[]}}
+function freshness(t,now=Date.now()){if(t===null)return 'Нет проверки';return now-t>=86400000?'Устарело':'Актуально'}
+function matching(a,q,st,city,fav){return [a.alias,a.owner,a.city,a.kind].join(' ').toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())&&(!st||a.status===st)&&(!city||a.city===city)&&(!fav||a.favorite);}
+function readState(raw){if(raw===null)return blank();const v=JSON.parse(raw);if(!valid(v))throw Error('Неверный формат локальных данных');return v}
+function deleteAsset(s,k){return {...s,assets:s.assets.filter(a=>a.id!==k),journal:s.journal.filter(e=>e.assetId!==k)}}
+function putAsset(s,a){if(!validAsset(a))throw Error('Проверьте поля');const next={...s,assets:s.assets.some(x=>x.id===a.id)?s.assets.map(x=>x.id===a.id?a:x):[...s.assets,a]};if(!valid(next))throw Error('Превышен лимит или неверные данные');return next}
+function appendEvent(s,e){const next={...s,journal:[e,...s.journal]};if(!valid(next))throw Error('Проверьте запись и лимит');return next}
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
+
+
+const $=id=>document.getElementById(id);
+function el(tag,txt){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}
+function selectOptions(id,items,first){let s=$(id);if(first!==undefined){let o=el('option',first);o.value='';s.append(o)}for(let x of items){let o=el('option',x);o.value=x;s.append(o)}}
+selectOptions('city',CITIES);selectOptions('kind',CLASSES);selectOptions('state',STATES);selectOptions('filterState',STATES,'Все статусы');selectOptions('filterCity',CITIES,'Все города');selectOptions('eventType',TYPES);
+let db=blank(), editing=null, selected=null, storage=true;
+function tell(s,bad=false){$('msg').textContent=s;$('msg').className=bad?'alert bad':'alert'}
+try{db=readState(localStorage.getItem(KEY))}catch(e){storage=false;tell('Не удалось прочитать локальные данные. Исходная копия не перезаписывается. Используется пустой реестр.',true)}
+function commit(next){if(!valid(next))throw Error('Данные не прошли проверку');db=next;if(storage){try{localStorage.setItem(KEY,JSON.stringify(db));tell('Сохранено локально')}catch(e){storage=false;tell('Локальное хранилище недоступно. Экспортируйте резервную копию.',true)}}else tell('Хранилище недоступно. Экспортируйте резервную копию.',true);render()}
+function clearForm(){editing=null;$('assetForm').reset();$('formTitle').textContent='Новый объект';$('saveAsset').textContent='Добавить'}
+function view(a){editing=a.id;$('alias').value=a.alias;$('city').value=a.city;$('kind').value=a.kind;$('owner').value=a.owner;$('state').value=a.status;$('favorite').checked=a.favorite;$('formTitle').textContent='Редактирование';$('saveAsset').textContent='Сохранить';$('alias').focus()}
+function button(txt,fn){let b=el('button',txt);b.type='button';b.addEventListener('click',fn);return b}
+function render(){
+ $('total').textContent=db.assets.length;$('working').textContent=db.assets.filter(a=>a.status==='Работает').length;$('stale').textContent=db.assets.filter(a=>freshness(a.checked)!=='Актуально').length;$('events').textContent=db.journal.length;
+ let events=$('eventAsset');events.replaceChildren();let empty=el('option','Выберите объект');empty.value='';events.append(empty);for(let a of db.assets){let o=el('option',a.alias);o.value=a.id;events.append(o)}if(db.assets.some(a=>a.id===selected))events.value=selected;else selected=null;
+ const list=$('cards');list.replaceChildren();let filtered=db.assets.filter(a=>matching(a,$('query').value,$('filterState').value,$('filterCity').value,$('onlyFav').checked)).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.alias.localeCompare(b.alias,'ru'));
+ $('result').textContent=filtered.length+' из '+db.assets.length;
+ if(!filtered.length)list.append(el('p',db.assets.length?'Нет совпадений':'Реестр пуст. Добавьте первый объект.'));
+ for(let a of filtered){
+  let card=el('article');card.className='node';
+  let title=el('h3',a.alias);card.append(title,el('p',a.kind+' · '+a.city+' · '+a.owner));
+  let stat=el('strong',a.status);stat.className='pill';card.append(stat,el('p',freshness(a.checked)+(a.checked===null?'':' · '+new Date(a.checked).toLocaleString('ru-RU'))));
+  let row=el('div');row.className='buttons';
+  row.append(button(a.favorite?'★ Убрать':'☆ Избранное',()=>commit(putAsset(db,{...a,favorite:!a.favorite}))),button('Редактировать',()=>view(a)),button('Отметить проверку',()=>commit(putAsset(db,{...a,checked:Date.now()}))),button('В журнал',()=>{selected=a.id;render();$('eventText').focus()}),button('Удалить',()=>{if(confirm('Удалить объект и связанные записи журнала?')){if(editing===a.id)clearForm();commit(deleteAsset(db,a.id))}}));card.append(row);list.append(card)
+ }
+ $('journal').replaceChildren();let entries=db.journal.filter(e=>!selected||e.assetId===selected).slice().sort((a,b)=>b.time-a.time);
+ $('journalCount').textContent=entries.length+' записей';
+ if(!entries.length)$('journal').append(el('p','Записей пока нет.'));
+ for(let e of entries){let li=el('li');li.append(el('strong',db.assets.find(a=>a.id===e.assetId).alias+' · '+e.type),el('p',e.text),el('small',new Date(e.time).toLocaleString('ru-RU')));$('journal').append(li)}
+}
+$('assetForm').addEventListener('submit',e=>{e.preventDefault();try{let old=db.assets.find(a=>a.id===editing);let status=$('state').value;let obj={id:old?old.id:uid(),alias:$('alias').value.trim(),city:$('city').value,kind:$('kind').value,owner:$('owner').value.trim(),favorite:$('favorite').checked,status,checked:old&&old.status===status?old.checked:(status==='Неизвестно'?null:Date.now())};commit(putAsset(db,obj));clearForm()}catch(err){tell(err.message,true)}});
+$('cancelEdit').addEventListener('click',clearForm);
+$('eventAsset').addEventListener('change',()=>{selected=$('eventAsset').value||null;render()});
+$('journalAll').addEventListener('click',()=>{selected=null;render()});
+$('eventForm').addEventListener('submit',e=>{e.preventDefault();try{let assetId=$('eventAsset').value;let item={id:uid(),assetId,type:$('eventType').value,text:$('eventText').value.trim(),time:Date.now()};commit(appendEvent(db,item));$('eventText').value=''}catch(err){tell(err.message,true)}});
+for(let i of ['query','filterState','filterCity','onlyFav'])$(i).addEventListener('input',render);
+$('export').addEventListener('click',()=>{let b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});let u=URL.createObjectURL(b),a=el('a');a.href=u;a.download='ReForge-operator-inventory.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+$('import').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>1500000)throw Error('Файл слишком большой');let next=readState(await f.text());if(!confirm('Заменить текущий реестр и журнал проверенными локальными данными?'))return;clearForm();selected=null;commit(next)}catch(err){tell('Не импортировано: '+err.message,true)}finally{e.target.value=''}});
+render();
+
+const OP_KEY='reforge-operator-records-v1';
+const OP_TYPES=['Осмотр','Обслуживание','Резервная копия','Обновление учёта','Другое'];
+const OP_STATUSES=['Черновик','Согласовано','Завершено','Отменено'];
+function opValid(r){
+  if(!schema(r,['id','alias','type','purpose','status','created','approved','closed','result'])||!id(r.id)||!label(r.alias)||!OP_TYPES.includes(r.type)||!note(r.purpose)||!OP_STATUSES.includes(r.status)||!validTime(r.created))return false;
+  const reviewed=validTime(r.approved)&&r.approved>=r.created, closed=validTime(r.closed)&&r.closed>=(reviewed?r.approved:r.created);
+  if(r.status==='Черновик')return r.approved===null&&r.closed===null&&r.result===null;
+  if(r.status==='Согласовано')return reviewed&&r.closed===null&&r.result===null;
+  if(r.status==='Завершено')return reviewed&&closed&&note(r.result);
+  return (r.approved===null||reviewed)&&closed&&note(r.result);
+}
+function opDBValid(v){return schema(v,['version','records'])&&v.version===1&&Array.isArray(v.records)&&v.records.length<=2000&&v.records.every(opValid)&&new Set(v.records.map(r=>r.id)).size===v.records.length}
+function opParse(raw){if(raw===null)return {version:1,records:[]};let v=JSON.parse(raw);if(!opDBValid(v))throw Error('Неверный формат журнала согласований');return v}
+function opCreate(k,alias,type,purpose,t){let r={id:k,alias,type,purpose,status:'Черновик',created:t,approved:null,closed:null,result:null};if(!opValid(r))throw Error('Проверьте поля');return r}
+function opTransition(r,action,t,result=null){
+ if(!opValid(r)||!validTime(t)||t<r.created)throw Error('Некорректная запись или время');
+ let next;
+ if(action==='approve'&&r.status==='Черновик')next={...r,status:'Согласовано',approved:t};
+ else if(action==='finish'&&r.status==='Согласовано')next={...r,status:'Завершено',closed:t,result};
+ else if(action==='cancel'&&['Черновик','Согласовано'].includes(r.status))next={...r,status:'Отменено',closed:t,result};
+ else throw Error('Недопустимый переход');
+ if(!opValid(next))throw Error('Проверьте время и текст результата');
+ return next
+}
+function opUpsert(v,r){let next={...v,records:v.records.some(x=>x.id===r.id)?v.records.map(x=>x.id===r.id?r:x):[r,...v.records]};if(!opDBValid(next))throw Error('Неверная запись или превышен лимит');return next}
+function opMatch(r,q,st){return [r.alias,r.type,r.purpose,r.result||''].join(' ').toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())&&(!st||r.status===st)}
+
+selectOptions('opType',OP_TYPES);selectOptions('opFilter',OP_STATUSES,'Все этапы');
+let opData={version:1,records:[]},opStore=true;
+const opTell=(s,bad=false)=>{$('opMessage').textContent=s;$('opMessage').className=bad?'alert bad':'alert'};
+try{opData=opParse(localStorage.getItem(OP_KEY))}catch(e){opStore=false;opTell('Локальные записи не прочитаны. Исходная копия не перезаписывается.',true)}
+function opCommit(v){if(!opDBValid(v))throw Error('Неверные записи');opData=v;try{if(!opStore)throw Error();localStorage.setItem(OP_KEY,JSON.stringify(v));opTell('Запись сохранена локально')}catch{opStore=false;opTell('Хранилище недоступно. Сделайте экспорт.',true)}renderOps()}
+function renderOps(){
+ let sel=$('opAsset'),sv=sel.value;sel.replaceChildren();let empty=el('option','Выберите объект');empty.value='';sel.append(empty);
+ for(let a of db.assets){let o=el('option',a.alias);o.value=a.id;sel.append(o)}if(db.assets.some(a=>a.id===sv))sel.value=sv;
+ const root=$('opRecords');root.replaceChildren();let rs=opData.records.filter(r=>opMatch(r,$('opQuery').value,$('opFilter').value)).slice().sort((a,b)=>b.created-a.created);$('opCount').textContent=rs.length+' из '+opData.records.length;
+ if(!rs.length)root.append(el('p','Записей нет.'));
+ for(let r of rs){let card=el('article');card.className='node';card.append(el('h3',r.alias+' · '+r.type),el('strong',r.status),el('p',r.purpose),el('small','Создано: '+new Date(r.created).toLocaleString('ru-RU')));
+ if(r.approved!==null)card.append(el('p','Согласование отмечено: '+new Date(r.approved).toLocaleString('ru-RU')));
+ if(r.closed!==null){card.append(el('p','Закрыто: '+new Date(r.closed).toLocaleString('ru-RU')),el('p','Ручной итог: '+r.result));}
+ let buttons=el('div');buttons.className='buttons';
+ if(r.status==='Черновик'){buttons.append(button('Проверить и отметить согласование',()=>{if(confirm('Вы проверили цель и имеете разрешение владельца? Подтвердите только запись о согласовании. Выполнение не начнётся.')){try{opCommit(opUpsert(opData,opTransition(r,'approve',Date.now())))}catch(err){opTell(err.message,true)}}}));}
+ if(['Черновик','Согласовано'].includes(r.status)){let lbl=el('label','Результат / причина отмены');let field=el('textarea');field.maxLength=200;field.placeholder='Ручная запись';lbl.append(field);card.append(lbl);
+ if(r.status==='Согласовано')buttons.append(button('Зафиксировать завершение',()=>{try{let n=opTransition(r,'finish',Date.now(),field.value.trim());if(confirm('Зафиксировать указанный вручную итог?'))opCommit(opUpsert(opData,n))}catch(err){opTell(err.message,true)}}));
+ buttons.append(button('Отменить запись',()=>{try{let n=opTransition(r,'cancel',Date.now(),field.value.trim());if(confirm('Зафиксировать отмену и причину?'))opCommit(opUpsert(opData,n))}catch(err){opTell(err.message,true)}}));}
+ card.append(buttons);root.append(card)
+ }
+}
+$('opForm').addEventListener('submit',e=>{e.preventDefault();try{let a=db.assets.find(x=>x.id===$('opAsset').value);if(!a)throw Error('Сначала выберите объект');opCommit(opUpsert(opData,opCreate(uid(),a.alias,$('opType').value,$('opPurpose').value.trim(),Date.now())));$('opPurpose').value=''}catch(err){opTell(err.message,true)}});
+$('opFilter').addEventListener('input',renderOps);$('opQuery').addEventListener('input',renderOps);
+$('opExport').addEventListener('click',()=>{let b=new Blob([JSON.stringify(opData,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=el('a');a.href=u;a.download='ReForge-operator-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+$('opImport').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>1500000)throw Error('Файл слишком большой');let v=opParse(await f.text());if(confirm('Заменить все локальные записи согласований?'))opCommit(v)}catch(err){opTell('Не импортировано: '+err.message,true)}finally{e.target.value=''}});
+const inventoryRender=render;render=function(){inventoryRender();renderOps()};render();
+</script></body></html>
