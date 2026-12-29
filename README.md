@@ -80,6 +80,7 @@ The desktop vision is a dark, interactive workspace centred on a rotatable globe
 | :--- | :--- |
 | [Original concept](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept.html) | Globe navigation and workspace layout |
 | [Detailed globe](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept_Detailed_Globe.html) | Geographic detail, rotation and zoom |
+| [Local inventory demo](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Demo_Inventory.html) | Editable synthetic registry, filters, favorites, local saving and JSON import/export |
 | [Stage 06 notes](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/desktop-ux-stage-06.md) | Scope and recorded UI validation |
 
 Geographic data in the detailed preview is from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). The previews are not native desktop builds or live infrastructure dashboards.
