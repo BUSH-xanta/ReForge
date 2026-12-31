@@ -10,7 +10,7 @@
 ![Platform: web](https://img.shields.io/badge/platform-web-0f766e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
-[🇷🇺 Русский](#ru) · [🇬🇧 English](#en) · [Интерфейс / Interface](#interface) · [Обратная связь / Issues](https://github.com/BUSH-xanta/ReForge/issues)
+[🇷🇺 Русский](#ru) · [🇬🇧 English README](README.en.md) · [Интерфейс / Interface](#interface) · [Обратная связь / Issues](https://github.com/BUSH-xanta/ReForge/issues)
 
 <img src="docs/screenshots/dashboard.png" alt="ReForge web dashboard, initial implementation" width="900">
 
