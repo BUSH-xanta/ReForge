@@ -10,7 +10,7 @@
 ![Platform: web](https://img.shields.io/badge/platform-web-0f766e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
-[🇷🇺 Русский](#ru) · [🇬🇧 English README](README.en.md) · [Интерфейс / Interface](#interface) · [Обратная связь / Issues](https://github.com/BUSH-xanta/ReForge/issues)
+[🇷🇺 Русский](#russian) · [🇬🇧 English below](#english) · [English README](README.en.md) · [Обратная связь / Issues](https://github.com/BUSH-xanta/ReForge/issues)
 
 <img src="docs/screenshots/dashboard.png" alt="ReForge web dashboard, initial implementation" width="900">
 
@@ -20,9 +20,9 @@
 
 ---
 
-<a name="ru"></a>
+<a name="russian"></a>
 
-## 🇷🇺 Русский
+## Русская версия
 
 ReForge представляет собой экспериментальную панель с самостоятельным размещением для персональной серверной инфраструктуры. Цель проекта состоит в том, чтобы объединить каталог серверов, обзор состояния приложений, историю операций и проверяемые резервные копии в одном интерфейсе.
 
@@ -58,9 +58,50 @@ ReForge представляет собой экспериментальную �
 
 Не используйте экспериментальные сборки для критичной инфраструктуры без собственной проверки и резервного плана.
 
-<a name="en"></a>
+### 🖥️ Концепции интерфейса
 
-## 🇬🇧 English
+Дизайн рабочего пространства: тёмный интерфейс с вращаемым глобусом. Автономные макеты используют демонстрационные данные и не подключены к серверам.
+
+| Макет | Описание |
+| :--- | :--- |
+| [Первый макет](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept.html) | Навигация по глобусу и компоновка интерфейса |
+| [Детализированный глобус](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept_Detailed_Globe.html) | Географическая детализация, вращение и масштабирование |
+| [Локальный демореестр](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Demo_Inventory.html) | Демонстрационный реестр, фильтры, избранное, локальное сохранение и JSON |
+| [Локальное рабочее пространство](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Workspace.html) | Ручной журнал и локальный реестр |
+| [Рабочее пространство оператора](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Operator_Workspace.html) | Ручной журнал рассмотрения и отметки выполнения |
+| [Заметки Stage 06](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/desktop-ux-stage-06.md) | Объём работ и результаты проверок интерфейса |
+
+Географические данные предоставлены проектом [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). Эти макеты не являются нативными приложениями или панелями управления реальной инфраструктурой.
+
+### 📚 Документация
+
+- [Архитектура](docs/architecture.md)
+- [Руководство оператора](docs/operations.md)
+- [Контрольные точки](https://github.com/BUSH-xanta/ReForge/branches)
+- [История CI](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
+- [Статус разработки и критерии релиза](docs/release-status.md)
+
+### 🗺️ План развития
+
+- [x] Базовая веб-панель
+- [x] Реестр серверов и приложений
+- [x] Автономные макеты глобуса
+- [ ] Интегрированный настольный интерфейс
+- [ ] Нативный дистрибутив Windows
+- [ ] Сквозная проверка интеграций
+- [ ] Публичные релизы и пользовательская документация
+
+### 📄 Лицензия
+
+ReForge распространяется по [лицензии MIT](LICENSE). Для сторонних компонентов и географических данных сохраняются их собственные лицензии и уведомления.
+
+### 🤝 Обратная связь
+
+Предложения по проекту, воспроизводимые ошибки и исправления документации можно оставить в [GitHub Issues](https://github.com/BUSH-xanta/ReForge/issues). Не публикуйте приватные ключи, учётные данные, персональную информацию или сведения о реальной инфраструктуре.
+
+---
+
+## English
 
 ReForge is an experimental self-hosted workspace for personal server infrastructure. The project aims to bring together a server inventory, application status, operation history, and recovery evidence.
 
@@ -90,62 +131,45 @@ The [main branch](https://github.com/BUSH-xanta/ReForge/tree/main) contains the 
 
 Do not use experimental builds for critical infrastructure without your own validation and a recovery plan.
 
----
 
-<a name="interface"></a>
-
-## 🖥️ Концепции интерфейса / Interface concepts
-
-Концепция рабочего пространства: тёмный интерфейс с вращаемым глобусом. Автономные макеты используют демонстрационные данные и не подключены к серверам.
+### 🖥️ Interface concepts
 
 The desktop vision is a dark, interactive workspace centred on a rotatable globe. The standalone previews use synthetic data only and do not connect to servers.
 
-| Макет / Preview | Описание / Description |
+| Preview | Description |
 | :--- | :--- |
-| [Первый макет / Original concept](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept.html) | Навигация по глобусу и компоновка интерфейса / Globe navigation and workspace layout |
-| [Детализированный глобус / Detailed globe](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept_Detailed_Globe.html) | Географическая детализация, вращение и масштабирование / Geographic detail, rotation and zoom |
-| [Локальный демореестр / Local inventory demo](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Demo_Inventory.html) | Демонстрационный реестр, фильтры, избранное, локальное сохранение и JSON / Editable synthetic registry, filters, favorites, local saving and JSON import/export |
-| [Локальное рабочее пространство / Local workspace](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Workspace.html) | Ручной журнал и локальный реестр / Manual journal and local registry |
-| [Рабочее пространство оператора / Operator workspace](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Operator_Workspace.html) | Ручной журнал рассмотрения и отметки выполнения / Manual review and completion tracking |
-| [Заметки Stage 06 / Stage 06 notes](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/desktop-ux-stage-06.md) | Объём работ и результаты проверок интерфейса / Scope and recorded UI validation |
-
-Географические данные детализированного макета предоставлены проектом [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). Эти макеты не являются нативными приложениями или панелями управления реальной инфраструктурой.
+| [Original concept](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept.html) | Globe navigation and workspace layout |
+| [Detailed globe](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_UI_Concept_Detailed_Globe.html) | Geographic detail, rotation and zoom |
+| [Local inventory demo](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Demo_Inventory.html) | Editable synthetic registry, filters, favorites, local saving and JSON import/export |
+| [Local workspace](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Local_Workspace.html) | Manual journal and local registry |
+| [Operator workspace](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/ReForge_Operator_Workspace.html) | Manual review and completion tracking |
+| [Stage 06 notes](https://github.com/BUSH-xanta/ReForge/blob/desktop-ux-stage-06/docs/desktop-ux-stage-06.md) | Scope and recorded UI validation |
 
 Geographic data in the detailed preview is from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). The previews are not native desktop builds or live infrastructure dashboards.
 
-## 📚 Документация / Documentation
+### 📚 Documentation
 
-- [Архитектура / Architecture](docs/architecture.md)
-- [Руководство оператора / Operator guide](docs/operations.md)
-- [Контрольные точки / Development checkpoints](https://github.com/BUSH-xanta/ReForge/branches)
-- [История CI / CI history](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
+- [Architecture](docs/architecture.md)
+- [Operator guide](docs/operations.md)
+- [Development checkpoints](https://github.com/BUSH-xanta/ReForge/branches)
+- [CI history](https://github.com/BUSH-xanta/ReForge/actions/workflows/ci.yml)
+- [Release readiness (Russian)](docs/release-status.md)
 
-[Статус разработки и критерии релиза / Release readiness (RU)](docs/release-status.md)
+### 🗺️ Roadmap
 
-## 🗺️ План развития / Roadmap
+- [x] Initial web dashboard
+- [x] Server and application registry
+- [x] Offline globe interface concepts
+- [ ] Integrated desktop interface
+- [ ] Native Windows distribution
+- [ ] End-to-end integration validation
+- [ ] Versioned public releases and user documentation
 
-- [x] Базовая веб-панель / Initial web dashboard
-- [x] Реестр серверов и приложений / Server and application registry
-- [x] Автономные макеты глобуса / Offline globe interface concepts
-- [ ] Интегрированный настольный интерфейс / Integrated desktop interface
-- [ ] Нативный дистрибутив Windows / Native Windows distribution
-- [ ] Сквозная проверка интеграций / End-to-end integration validation
-- [ ] Публичные релизы и пользовательская документация / Versioned public releases and user documentation
-
-## License / Лицензия
+### 📄 License
 
 ReForge is distributed under the [MIT License](LICENSE). Third-party components and geographic data retain their respective licenses and notices.
 
-ReForge распространяется по [лицензии MIT](LICENSE). Для сторонних компонентов и географических данных сохраняются их собственные лицензии и уведомления.
-
-## 🤝 Обратная связь / Feedback
-
-Предложения по проекту, воспроизводимые ошибки и исправления документации можно оставить в [GitHub Issues](https://github.com/BUSH-xanta/ReForge/issues). Не публикуйте приватные ключи, учётные данные, персональную информацию или сведения о реальной инфраструктуре.
+### 🤝 Feedback
 
 For product suggestions, reproducible bugs and documentation corrections, use [GitHub Issues](https://github.com/BUSH-xanta/ReForge/issues). Do not include private keys, credentials, personal information or real infrastructure details in public issues.
 
----
-
-<div align="center">
-<sub>ReForge · Инфраструктура в фокусе / Infrastructure, in focus.</sub>
-</div>
